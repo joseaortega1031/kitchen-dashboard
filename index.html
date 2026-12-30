@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Kitchen Dashboard</title>
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #141923;
+    color: #f8fafc;
+    font-family: Arial, sans-serif;
+  }
+
+  header {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 24px;
+    min-height: 100px;
+    background: #1e2533;
+    border-bottom: 1px solid #374151;
+  }
+
+  #clock {
+    font-size: 44px;
+    font-weight: bold;
+  }
+
+  #date, #conditions {
+    color: #a7b4c7;
+    font-size: 18px;
+  }
+
+  #weather {
+    text-align: right;
+  }
+
+  #temperature {
+    font-size: 36px;
+    font-weight: bold;
+  }
+
+  #header-message {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 32px;
+    font-weight: 600;
+    color: #f8fafc;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  main {
+    flex: 1;
+    min-height: 0;
+    padding: 8px;
+  }
+
+  iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    border-radius: 8px;
+    background: #242b39;
+  }
+
+  iframe.dark-mode {
+    filter: invert(0.9) hue-rotate(180deg) saturate(2);
+  }
+
+  footer {
+    padding: 2px 16px 4px;
+    text-align: right;
+    color: #94a3b8;
+    font-size: 11px;
+  }
+
+  footer a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  #error-message {
+    display: none;
+    padding: 24px;
+    text-align: center;
+    color: #fca5a5;
+    font-size: 20px;
+  }
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <div id="clock">--:--</div>
+    <div id="date">Loading...</div>
+  </div>
+
+  <div id="header-message">Family Calendar</div>
+
+  <div id="weather">
+    <div id="temperature">--°</div>
+    <div id="conditions">Loading weather...</div>
+  </div>
+</header>
+
+<main>
+  <div id="error-message"></div>
+  <iframe id="calendar" title="Family Calendar"></iframe>
+</main>
+
+<footer>
+  Weather data by
+  <a href="https://open-meteo.com/">Open-Meteo</a>
+</footer>
+
+<script src="config.js"></script>
+
+<script>
+  function initializeDashboard() {
+    if (typeof CONFIG === "undefined") {
+      const error = document.getElementById("error-message");
+
+      error.textContent =
+        "Configuration missing or invalid. Check config.js or copy config.example.js to config.js.";
+
+      error.style.display = "block";
+      document.getElementById("calendar").style.display = "none";
+
+      return;
+    }
+
+    const TIMEZONE = CONFIG.timezone || "America/New_York";
+    const LOCALE = CONFIG.locale || "en-US";
+    const CALENDARS = CONFIG.calendar.calendars || [];
+
+    const WEATHER_CODES = {
+      0: "Clear",
+      1: "Mostly clear",
+      2: "Partly cloudy",
+      3: "Cloudy",
+      45: "Fog",
+      48: "Freezing fog",
+      51: "Light drizzle",
+      53: "Drizzle",
+      55: "Heavy drizzle",
+      56: "Light freezing drizzle",
+      57: "Freezing drizzle",
+      61: "Light rain",
+      63: "Rain",
+      65: "Heavy rain",
+      66: "Light freezing rain",
+      67: "Freezing rain",
+      71: "Light snow",
+      73: "Snow",
+      75: "Heavy snow",
+      77: "Snow grains",
+      80: "Rain showers",
+      81: "Rain showers",
+      82: "Heavy showers",
+      85: "Snow showers",
+      86: "Heavy snow showers",
+      95: "Thunderstorms",
+      96: "Thunderstorms with hail",
+      99: "Severe thunderstorms with hail"
+    };
+
+    document.getElementById("header-message").textContent =
+      CONFIG.familyName || "Family Calendar";
+
+    document.title =
+      CONFIG.familyName || "Kitchen Dashboard";
+
+    document.documentElement.lang = LOCALE;
+
+    document.getElementById("calendar").classList.toggle(
+      "dark-mode",
+      CONFIG.calendar.darkMode === true
+    );
+
+    function refreshCalendar() {
+      const params = new URLSearchParams();
+
+      params.set("ctz", TIMEZONE);
+      params.set("mode", CONFIG.calendar.mode || "MONTH");
+      params.set("showTitle", "0");
+      params.set("showPrint", "0");
+      params.set("showTabs", "0");
+      params.set("_refresh", Date.now().toString());
+
+      for (const calendar of CALENDARS) {
+        params.append("src", calendar.id);
+
+        const color = calendar.color || "#4285F4";
+
+        params.append(
+          "color",
+          color.startsWith("#") ? color : "#" + color
+        );
+      }
+
+      document.getElementById("calendar").src =
+        "https://calendar.google.com/calendar/embed?" +
+        params.toString();
+    }
+
+    function updateClock() {
+      const now = new Date();
+
+      document.getElementById("clock").textContent =
+        new Intl.DateTimeFormat(LOCALE, {
+          timeZone: TIMEZONE,
+          hour: "numeric",
+          minute: "2-digit"
+        }).format(now);
+
+      document.getElementById("date").textContent =
+        new Intl.DateTimeFormat(LOCALE, {
+          timeZone: TIMEZONE,
+          weekday: "long",
+          month: "long",
+          day: "numeric"
+        }).format(now);
+    }
+
+    async function updateWeather() {
+      const unit =
+        CONFIG.weather.temperatureUnit || "fahrenheit";
+
+      const symbol =
+        unit === "celsius" ? "°C" : "°F";
+
+      const url = new URL(
+        "https://api.open-meteo.com/v1/forecast"
+      );
+
+      url.search = new URLSearchParams({
+        latitude: CONFIG.weather.latitude,
+        longitude: CONFIG.weather.longitude,
+        current: "temperature_2m,weather_code",
+        temperature_unit: unit,
+        timezone: TIMEZONE
+      });
+
+      try {
+        const response = await fetch(url);
+
+        if (!response.ok) {
+          throw new Error("Weather unavailable");
+        }
+
+        const data = await response.json();
+        const weather = data.current;
+
+        document.getElementById("temperature").textContent =
+          Math.round(weather.temperature_2m) + symbol;
+
+        document.getElementById("conditions").textContent =
+          WEATHER_CODES[weather.weather_code] ||
+          "Current weather";
+
+      } catch (error) {
+        console.error("Weather update failed:", error);
+
+        document.getElementById("temperature").textContent =
+          "--" + symbol;
+
+        document.getElementById("conditions").textContent =
+          "Weather unavailable";
+      }
+    }
+
+    updateClock();
+    updateWeather();
+    refreshCalendar();
+
+    setInterval(updateClock, 1000);
+
+    setInterval(
+      updateWeather,
+      (CONFIG.weather.refreshMinutes || 30) * 60 * 1000
+    );
+
+    setInterval(
+      refreshCalendar,
+      (CONFIG.calendar.refreshMinutes || 5) * 60 * 1000
+    );
+  }
+
+  initializeDashboard();
+</script>
+
+</body>
+</html>

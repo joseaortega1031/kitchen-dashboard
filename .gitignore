@@ -1,0 +1,41 @@
+# Private configuration
+config.js
+config/kiosk.env
+.env
+.env.*
+!.env.example
+
+# Credentials
+credentials.json
+token.json
+secrets.json
+*.pem
+*.key
+
+# Logs
+*.log
+nohup.out
+logs/
+
+# Backup files
+*.bkup
+*.bak
+*.backup
+*.swp
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# IDE and editor files
+.vscode/
+.idea/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Browser data
+.chromium/
+.cache/

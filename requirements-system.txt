@@ -1,0 +1,10 @@
+# Debian / Raspberry Pi system dependencies
+chromium
+python3
+curl
+wlr-randr
+cron
+labwc
+bash
+git
+util-linux
