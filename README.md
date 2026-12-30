@@ -47,7 +47,7 @@ complex backend is required.
 
 ## Screenshot
 
-![Kitchen Dashboard Preview](screenshots/dashboard.png)
+![Kitchen Dashboard Preview](screenshots/dashboard_example.png)
 
 ## Hardware Requirements
 
